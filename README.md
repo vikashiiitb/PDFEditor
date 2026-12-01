@@ -71,3 +71,9 @@ All settings are environment variables (see `backend/config.py`).
 `desktop/` contains a PyInstaller spec for a standalone `.app`/DMG. Rebuild it after dependency changes.
 
 > `src/`, `index.html`, `vite.config.js`, `package.json` at the repository root are leftovers from an earlier prototype and are not used by the app.
+
+## License
+
+Copyright (C) 2026 Vikash. Licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+The AGPL is required because the app uses [PyMuPDF](https://github.com/pymupdf/PyMuPDF), which is AGPL-licensed. Because the app is offered over a network, AGPL section 13 applies: if you run a modified version as a public service, you must offer its source to its users.
