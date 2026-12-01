@@ -1,17 +1,20 @@
-/** Mobile bottom sheet: the sidebar collapses to a compact bar and expands on demand. */
-
+/**
+ * Toggleable panel: a side panel on wide screens, a bottom sheet on phones.
+ * Elements inside the panel with [data-close-sheet] close it. Returns a setter.
+ */
 export function initSheet(buttonSelector, sidebarSelector) {
   const button = document.querySelector(buttonSelector);
   const sidebar = document.querySelector(sidebarSelector);
-  if (!button || !sidebar) return;
+  if (!button || !sidebar) return () => {};
 
   const set = (open) => {
     sidebar.classList.toggle('is-open', open);
     button.setAttribute('aria-expanded', String(open));
-    button.textContent = open ? 'Close' : 'Options';
+    button.classList.toggle('on', open);
   };
   button.addEventListener('click', () => set(!sidebar.classList.contains('is-open')));
-  window.matchMedia('(min-width: 769px)').addEventListener('change', () => set(false));
+  sidebar.querySelectorAll('[data-close-sheet]').forEach((b) => b.addEventListener('click', () => set(false)));
+  return set;
 }
 
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);

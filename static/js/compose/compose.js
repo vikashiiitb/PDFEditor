@@ -152,6 +152,7 @@ function checkpoint(key = null) {
 
 let saveTimer;
 function changed() {
+  if (!M.isPristine(S.doc)) pagesEl.querySelector('.empty-hint')?.remove();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(save, 400);
   updateButtons();
@@ -208,6 +209,9 @@ function updateButtons() {
   ['#btn-copy', '#btn-duplicate', '#btn-front', '#btn-back', '#btn-delete'].forEach((id) => {
     $(id).disabled = !has;
   });
+  // The selection bar and the tool hint share the same spot under the canvas.
+  $('#arrange-section').hidden = !has;
+  $('#canvas-hint').hidden = has;
 }
 
 /* ═════════════════════════ rendering ═════════════════════════ */
@@ -234,14 +238,15 @@ function buildPage(page, index, total) {
   wrap.dataset.page = page.id;
 
   const bar = el('div', 'cpage-bar');
+  const icon = (d) => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${d}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   bar.innerHTML = `
-    <span>Page ${index + 1} of ${total}</span>
+    <span class="pg-num">Page ${index + 1} <span class="pg-of">of ${total}</span></span>
     <span class="pg-size">${Math.round(page.width)} × ${Math.round(page.height)} pt${page.bg ? ' · imported' : ''}</span>
     <span class="spacer"></span>
-    <button type="button" data-act="up" title="Move page up" ${index === 0 ? 'disabled' : ''}>↑</button>
-    <button type="button" data-act="down" title="Move page down" ${index === total - 1 ? 'disabled' : ''}>↓</button>
-    <button type="button" data-act="dup" title="Duplicate page">⧉</button>
-    <button type="button" data-act="del" class="del" title="Delete page">✕</button>`;
+    <button type="button" data-act="up" title="Move page up" aria-label="Move page up" ${index === 0 ? 'disabled' : ''}>${icon('M12 19V5M5 12l7-7 7 7')}</button>
+    <button type="button" data-act="down" title="Move page down" aria-label="Move page down" ${index === total - 1 ? 'disabled' : ''}>${icon('M12 5v14M19 12l-7 7-7-7')}</button>
+    <button type="button" data-act="dup" title="Duplicate page" aria-label="Duplicate page">${icon('M8 8h12v12H8zM4 16V4h12')}</button>
+    <button type="button" data-act="del" class="del" title="Delete page" aria-label="Delete page">${icon('M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6')}</button>`;
 
   const pg = el('div', 'cpage');
   pg.dataset.tool = S.tool;
@@ -258,9 +263,29 @@ function buildPage(page, index, total) {
   const objs = el('div', 'cobjs');
   page.objects.forEach((o) => objs.appendChild(buildObj(o)));
   pg.append(objs, el('div', 'sel-layer'), el('div', 'draft-layer'));
+  if (index === 0 && M.isPristine(S.doc)) pg.appendChild(emptyHint());
 
   wrap.append(bar, pg);
   return wrap;
+}
+
+function emptyHint() {
+  const hint = el('div', 'empty-hint');
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  const steps = [
+    ['Drop PDFs or images here', 'or use Insert → PDF / Image above'],
+    touch ? ['Paste a screenshot or text', 'with Insert → Paste'] : [keys('Press ⌘V to paste'), 'a screenshot or copied text'],
+    ['Pick a tool', touch ? 'below to write, draw or cut areas' : 'on the left to write, draw or cut areas'],
+  ];
+  const title = el('p', 'empty-hint-title', { textContent: 'Start your PDF' });
+  const list = el('ol', 'empty-hint-list');
+  steps.forEach(([strong, rest]) => {
+    const li = el('li');
+    li.append(el('strong', '', { textContent: strong }), el('span', '', { textContent: rest }));
+    list.appendChild(li);
+  });
+  hint.append(title, list);
+  return hint;
 }
 
 function placeEl(e, o) {
@@ -426,7 +451,10 @@ function setTool(tool) {
   finishEdit();
   closeRegion();
   S.tool = tool;
-  document.querySelectorAll('.ctool').forEach((b) => b.classList.toggle('active', b.dataset.tool === tool));
+  document.querySelectorAll('.ctool').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tool === tool);
+    b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
+  });
   pagesEl.querySelectorAll('.cpage').forEach((p) => (p.dataset.tool = tool));
   $('#canvas-hint').textContent = keys(HINTS[tool]);
   if (tool !== 'select') setSelection(null, []);
@@ -1025,7 +1053,7 @@ async function regionAction(kind) {
       changed();
       toast('Cut — drag it where you want it, or paste it on another page with ⌘V');
     } else {
-      toast(sysOk ? 'Image copied — press ⌘V to paste it' : 'Image copied — use “Paste from clipboard” to place it');
+      toast(sysOk ? 'Image copied — press ⌘V to paste it' : 'Image copied — use Insert → Paste to place it');
     }
   });
 }

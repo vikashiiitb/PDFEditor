@@ -2,11 +2,14 @@ import { pdfApi } from './api.js';
 import { initSheet, localizeShortcuts } from './sheet.js';
 import { DEFAULT_FONT, isValidFont, populateFontSelect } from './fonts.js';
 
+const RESUME_KEY = 'pdf-editor.session';
+const COMPOSE_DRAFT_KEY = 'pdf-editor.compose.v1';
+
 const state = {
   sessionId: null,
   pageCount: 0,
   filename: null,
-  workflowStep: 'upload',
+  mode: 'home',
   tool: 'select',
   selectedSpanId: null,
   selectedPageIndex: null,
@@ -34,21 +37,21 @@ let drag = null;
 let lastTap = null;
 
 const $ = (sel) => document.querySelector(sel);
-const workspace = $('#workspace');
 const viewer = $('#viewer');
 const canvasScroll = $('#canvas-scroll');
-const sidebar = $('#sidebar');
 const uploadZone = $('#upload-zone');
 const uploadDropzone = $('#upload-dropzone');
 const toast = $('#toast');
 
+let toastTimer;
 function showToast(msg, isError = false) {
   toast.textContent = msg;
   toast.className = 'toast' + (isError ? ' error' : '');
   toast.hidden = false;
-  setTimeout(() => {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
     toast.hidden = true;
-  }, 3500);
+  }, isError ? 6000 : 3500);
 }
 
 function getStyle() {
@@ -158,30 +161,14 @@ async function saveMetadata() {
   }
 }
 
-function setWorkflowStep(step) {
-  state.workflowStep = step;
-
-  ['upload', 'edit', 'export'].forEach((name) => {
-    const btn = $(`#step-${name}`);
-    btn.classList.toggle('is-active', name === step);
-    btn.classList.toggle('is-done', getStepOrder(name) < getStepOrder(step));
-  });
-
-  document.querySelectorAll('.workflow-line').forEach((line, i) => {
-    line.classList.toggle('is-done', getStepOrder(step) > i + 1);
-  });
-
-  const isEditing = step === 'edit' || step === 'export';
-  workspace.classList.toggle('mode-upload', step === 'upload');
-  workspace.classList.toggle('mode-edit', isEditing);
-
+/** 'home' shows the start screen; 'edit' shows the document editor. */
+function setMode(mode) {
+  state.mode = mode;
+  const isEditing = mode === 'edit';
+  document.body.classList.toggle('is-home', !isEditing);
+  document.body.classList.toggle('is-editing', isEditing);
   uploadZone.hidden = isEditing;
   viewer.hidden = !isEditing;
-  sidebar.hidden = !isEditing;
-}
-
-function getStepOrder(step) {
-  return { upload: 0, edit: 1, export: 2 }[step] ?? 0;
 }
 
 function setDocumentName(name) {
@@ -195,14 +182,70 @@ function setDocumentName(name) {
   chip.hidden = false;
 }
 
-function enableWorkflowAfterUpload() {
-  $('#step-edit').disabled = false;
-  $('#step-export').disabled = false;
+function setUploading(on) {
+  uploadDropzone?.classList.toggle('is-loading', on);
+  const label = $('#upload-label');
+  if (label) label.textContent = on ? 'Opening…' : 'Choose a PDF';
 }
 
 async function uploadFile(file) {
-  const data = await pdfApi.upload(file);
-  await openSession(data, file.name);
+  setUploading(true);
+  try {
+    const data = await pdfApi.upload(file);
+    await openSession(data, file.name);
+  } finally {
+    setUploading(false);
+  }
+}
+
+function rememberSession() {
+  try {
+    sessionStorage.setItem(RESUME_KEY, JSON.stringify({ id: state.sessionId, name: state.filename }));
+  } catch {
+    /* storage unavailable — resuming is optional */
+  }
+}
+
+function forgetSession() {
+  try {
+    sessionStorage.removeItem(RESUME_KEY);
+  } catch {
+    /* ignore */
+  }
+  $('#btn-resume').hidden = true;
+}
+
+/** Offer to reopen the document from earlier in this tab (e.g. after a reload or a visit to Compose). */
+function offerResume() {
+  let saved = null;
+  try {
+    saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null');
+  } catch {
+    saved = null;
+  }
+  if (!saved?.id) return;
+  const btn = $('#btn-resume');
+  $('#resume-name').textContent = saved.name || 'your last PDF';
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    pdfApi
+      .getSession(saved.id)
+      .then((data) => openSession(data, saved.name))
+      .catch((err) => {
+        forgetSession();
+        showToast(err.message, true);
+      });
+  });
+}
+
+function hasComposeDraft() {
+  try {
+    const pages = JSON.parse(localStorage.getItem(COMPOSE_DRAFT_KEY) || 'null')?.doc?.pages;
+    if (!Array.isArray(pages) || !pages.length) return false;
+    return pages.length > 1 || pages.some((p) => p?.bg || p?.objects?.length);
+  } catch {
+    return false;
+  }
 }
 
 async function openSession(data, fallbackName = 'document.pdf') {
@@ -215,8 +258,9 @@ async function openSession(data, fallbackName = 'document.pdf') {
   updateHistoryButtons(data);
 
   setDocumentName(state.filename);
-  enableWorkflowAfterUpload();
-  setWorkflowStep('edit');
+  rememberSession();
+  setMode('edit');
+  setActiveTool('select');
   canvasScroll.innerHTML = '<p class="loading">Loading pages…</p>';
 
   await loadAllPages();
@@ -240,7 +284,7 @@ async function loadAllPages() {
     const banner = document.createElement('div');
     banner.className = 'info-banner';
     banner.innerHTML =
-      'No selectable text in this PDF (it may be scanned). Use <strong>Add Text</strong> in the sidebar to place new text.';
+      'No selectable text in this PDF (it may be scanned). Use <strong>Add text</strong> in the toolbar to place new text.';
     canvasScroll.appendChild(banner);
   }
 
@@ -291,11 +335,6 @@ function renderPage(pageData) {
     interaction.className = 'interaction-layer';
     interaction.addEventListener('click', (e) => handleAddClick(e, pageData.page_index));
     container.appendChild(interaction);
-
-    const hint = document.createElement('div');
-    hint.className = 'add-hint';
-    hint.textContent = 'Click anywhere on the page to add text';
-    container.appendChild(hint);
   }
 
   wrap.appendChild(container);
@@ -429,7 +468,6 @@ function selectSpan(span, pageIndex) {
   // Anchor nudging at the span's true position; advanced locally per keystroke.
   state.nudgeAnchor = { x: span.x, y: span.y };
   setStyleFromSpan(span);
-  $('#btn-delete').hidden = false;
   document.querySelectorAll('.text-span.selected').forEach((el) => el.classList.remove('selected'));
   const el = document.querySelector(`[data-span-id="${span.id}"][data-page-index="${pageIndex}"]`);
   if (el) el.classList.add('selected');
@@ -440,7 +478,6 @@ function clearSelection() {
   state.selectedSpanId = null;
   state.selectedPageIndex = null;
   state.nudgeAnchor = null;
-  $('#btn-delete').hidden = true;
   document.querySelectorAll('.text-span.selected').forEach((el) => el.classList.remove('selected'));
   updateClipboardButtons();
 }
@@ -456,6 +493,8 @@ function updateClipboardButtons() {
   const pasteBtn = $('#btn-paste');
   if (copyBtn) copyBtn.disabled = !state.selectedSpanId || state.busy;
   if (pasteBtn) pasteBtn.disabled = !state.clipboard || state.busy;
+  $('#btn-delete').disabled = !state.selectedSpanId || state.busy;
+  viewer.classList.toggle('has-selection', !!state.selectedSpanId);
 }
 
 function copySelected() {
@@ -650,12 +689,8 @@ async function handleAddClick(e, pageIndex) {
   );
   if (!data) return;
 
-  state.tool = 'select';
-  $('#btn-select').classList.add('active');
-  $('#btn-add').classList.remove('active');
-
   const newSpan = data.spans.find((s) => !s.original && !overlaysBefore.has(s.id));
-  Object.values(state.pages).forEach((p) => renderPage(p));
+  setActiveTool('select');
 
   if (newSpan) {
     selectSpan(newSpan, pageIndex);
@@ -678,21 +713,23 @@ async function reloadAllPages() {
 function setupUploadDropzone() {
   if (!uploadDropzone) return;
 
+  // The whole start screen accepts the drop, so a near miss never opens the PDF in the browser instead.
   ['dragenter', 'dragover'].forEach((evt) => {
-    uploadDropzone.addEventListener(evt, (e) => {
+    uploadZone.addEventListener(evt, (e) => {
       e.preventDefault();
       uploadDropzone.classList.add('is-dragover');
     });
   });
 
   ['dragleave', 'drop'].forEach((evt) => {
-    uploadDropzone.addEventListener(evt, (e) => {
+    uploadZone.addEventListener(evt, (e) => {
       e.preventDefault();
+      if (evt === 'dragleave' && uploadZone.contains(e.relatedTarget)) return;
       uploadDropzone.classList.remove('is-dragover');
     });
   });
 
-  uploadDropzone.addEventListener('drop', (e) => {
+  uploadZone.addEventListener('drop', (e) => {
     const file = e.dataTransfer?.files?.[0];
     if (file?.type === 'application/pdf' || file?.name?.toLowerCase().endsWith('.pdf')) {
       uploadFile(file).catch((err) => showToast(err.message, true));
@@ -749,15 +786,30 @@ async function performUndoRedo(action) {
 
 function setActiveTool(tool) {
   state.tool = tool;
-  $('#btn-select').classList.toggle('active', tool === 'select');
-  $('#btn-add').classList.toggle('active', tool === 'add');
+  [['#btn-select', 'select'], ['#btn-add', 'add']].forEach(([sel, name]) => {
+    $(sel).classList.toggle('active', tool === name);
+    $(sel).setAttribute('aria-pressed', String(tool === name));
+  });
   const hint = $('#canvas-hint');
   if (hint) {
     const touch = window.matchMedia('(pointer: coarse)').matches;
-    if (tool === 'add') hint.textContent = `${touch ? 'Tap' : 'Click'} anywhere on the page to place text`;
+    if (tool === 'add') hint.textContent = `${touch ? 'Tap' : 'Click'} anywhere on the page to place text · Esc to cancel`;
     else hint.textContent = touch ? 'Double-tap text to edit · Drag to move' : 'Double-click text to edit · Drag or arrow keys to move';
+    hint.classList.toggle('is-accent', tool === 'add');
   }
   Object.values(state.pages).forEach((p) => renderPage(p));
+}
+
+async function deleteSelected() {
+  if (!state.selectedSpanId || state.selectedPageIndex === null) return;
+  await applyEdit(
+    {
+      action: 'delete',
+      page_index: state.selectedPageIndex,
+      span_id: state.selectedSpanId,
+    },
+    'Text deleted'
+  );
 }
 
 function handleFileInput(e) {
@@ -824,22 +876,29 @@ document.addEventListener('keydown', (e) => {
     }
   }
 
+  if (inField || mod) return;
+
+  if (e.key === 'Escape') {
+    if (state.tool !== 'select') setActiveTool('select');
+    else clearSelection();
+    return;
+  }
+
+  if ((e.key === 'Delete' || e.key === 'Backspace') && state.selectedSpanId && !state.busy) {
+    e.preventDefault();
+    deleteSelected();
+    return;
+  }
+
   // Arrow keys nudge the selected text by a small unit (Shift = larger step).
   const dir = NUDGE_DIRECTIONS[e.key];
-  if (dir && !mod && !inField && state.selectedSpanId && state.selectedPageIndex !== null) {
+  if (dir && state.selectedSpanId && state.selectedPageIndex !== null) {
     e.preventDefault();
     nudgeSelected(dir[0], dir[1], e.shiftKey);
   }
 });
 
-$('#btn-delete').addEventListener('click', async () => {
-  if (!state.selectedSpanId || state.selectedPageIndex === null) return;
-  await applyEdit({
-    action: 'delete',
-    page_index: state.selectedPageIndex,
-    span_id: state.selectedSpanId,
-  });
-});
+$('#btn-delete').addEventListener('click', deleteSelected);
 
 ['font-family', 'font-color'].forEach((id) => {
   document.getElementById(id).addEventListener('change', async () => {
@@ -877,34 +936,19 @@ fontSizeInput.addEventListener('change', async () => {
 $('#btn-download').addEventListener('click', async () => {
   if (!state.sessionId) return;
   if (!(await saveMetadata())) return;
-  setWorkflowStep('export');
   window.location.href = pdfApi.downloadUrl(state.sessionId);
   showToast('Download started');
 });
 
-$('#step-upload').addEventListener('click', () => {
-  if (state.sessionId) {
-    $('#file-input').click();
-  } else {
-    $('#file-input-main').click();
-  }
+// "Edit PDF" is this page; with a document open, following the link would only reload and close it.
+$('#nav-edit').addEventListener('click', (e) => {
+  if (state.sessionId) e.preventDefault();
 });
 
-$('#step-edit').addEventListener('click', () => {
-  if (!state.sessionId) return;
-  setWorkflowStep('edit');
-});
-
-$('#step-export').addEventListener('click', () => {
-  if (!state.sessionId) return;
-  window.location.href = pdfApi.downloadUrl(state.sessionId);
-  setWorkflowStep('export');
-  showToast('Download started');
-});
-
-setWorkflowStep('upload');
+setMode('home');
 populateFontSelect($('#font-family'));
 setupUploadDropzone();
+if (hasComposeDraft()) $('#compose-cta').textContent = 'Continue your draft';
 
 // Hand-off from the Compose canvas: /?session=<id> opens an already-created session.
 const handoffSession = new URLSearchParams(window.location.search).get('session');
@@ -914,6 +958,8 @@ if (handoffSession) {
     .getSession(handoffSession)
     .then((data) => openSession(data))
     .catch((err) => showToast(err.message, true));
+} else {
+  offerResume();
 }
 
 initSheet('#btn-sheet', '#sidebar');

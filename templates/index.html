@@ -4,254 +4,273 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PDF Editor</title>
-    <meta name="description" content="Edit text in PDF files in your browser." />
-    <meta name="theme-color" content="#0c0e14" />
+    <meta name="description" content="Edit text in PDF files or compose a new PDF in your browser." />
+    <meta name="theme-color" content="#0b0d12" />
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/static/css/style.css" />
   </head>
-  <body>
+  <body class="is-home">
     <div class="app">
-      <!-- Top bar: brand + workflow + document info -->
       <header class="app-header">
-        <div class="header-brand">
-          <div class="logo-mark" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-              <path d="M14 2v6h6M16 13H8M16 17H8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="M14 2v6h6M16 13H8M16 17H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
-          </div>
-          <div class="logo-text">
-            <h1>PDF Editor</h1>
-          </div>
+          </span>
+          <span class="brand-name">PDF Editor</span>
         </div>
 
-        <nav class="workflow-nav" aria-label="Document workflow">
-          <button type="button" class="workflow-step is-active" id="step-upload" data-step="upload">
-            <span class="step-index">1</span>
-            <span class="step-label">Upload</span>
-          </button>
-          <span class="workflow-line" aria-hidden="true"></span>
-          <button type="button" class="workflow-step" id="step-edit" data-step="edit" disabled>
-            <span class="step-index">2</span>
-            <span class="step-label">Edit</span>
-          </button>
-          <span class="workflow-line" aria-hidden="true"></span>
-          <button type="button" class="workflow-step" id="step-export" data-step="export" disabled>
-            <span class="step-index">3</span>
-            <span class="step-label">Export</span>
-          </button>
+        <nav class="mode-switch" aria-label="Workspace">
+          <a class="mode-tab is-active" id="nav-edit" href="/" aria-current="page">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Edit PDF
+          </a>
+          <a class="mode-tab" href="/compose">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="2" />
+              <rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="2" />
+              <rect x="14" y="12" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="2" />
+              <rect x="3" y="16" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="2" />
+            </svg>
+            Compose
+          </a>
         </nav>
 
-        <div class="header-meta">
-          <a class="compose-link" href="/compose" title="Paste screenshots and text, merge PDFs">Compose →</a>
+        <div class="header-actions doc-only">
           <span class="doc-chip" id="doc-name" hidden>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke="currentColor" stroke-width="2" />
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
             </svg>
             <span id="doc-name-text"></span>
           </span>
+          <label class="btn secondary" title="Open a different PDF">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="btn-text">Open</span>
+            <input type="file" id="file-input" accept=".pdf,application/pdf" hidden />
+          </label>
+          <button type="button" class="btn primary" id="btn-download" title="Download the edited PDF">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Download
+          </button>
         </div>
       </header>
 
-      <div class="app-body">
-        <!-- Left tool panel — extensible for future tools -->
-        <aside class="sidebar" id="sidebar" hidden aria-label="Tools panel">
-          <div class="sidebar-scroll">
-            <section class="panel-section m-keep">
-              <h2 class="panel-title">Tools</h2>
-              <div class="tool-list" role="toolbar" aria-label="Editing tools">
-                <button type="button" class="tool-btn active" id="btn-select" data-tool="select" title="Select & edit text">
-                  <span class="tool-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  </span>
-                  <span class="tool-label">Select</span>
-                  <span class="tool-hint">Click or drag text</span>
-                </button>
-                <button type="button" class="tool-btn" id="btn-add" data-tool="add" title="Add new text">
-                  <span class="tool-icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    </svg>
-                  </span>
-                  <span class="tool-label">Add Text</span>
-                  <span class="tool-hint">Click on the page</span>
-                </button>
-              </div>
-            </section>
+      <main class="workspace" id="workspace">
+        <!-- Home: choose what to do -->
+        <section class="home" id="upload-zone">
+          <div class="home-inner">
+            <h1 class="home-title">What would you like to do?</h1>
+            <p class="home-sub">Free, private and right in your browser. No account needed.</p>
 
-            <section class="panel-section m-keep">
-              <h2 class="panel-title">History</h2>
-              <div class="btn-row">
-                <button type="button" class="btn ghost" id="btn-undo" title="Undo (⌘Z)" disabled>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <div class="choice-grid">
+              <div class="choice-card is-drop" id="upload-dropzone">
+                <span class="choice-icon" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
-                  Undo
-                </button>
-                <button type="button" class="btn ghost" id="btn-redo" title="Redo (⌘⇧Z)" disabled>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </span>
+                <h2 class="choice-title">Edit a PDF</h2>
+                <p class="choice-desc">Fix typos, change or move existing text, add new text and update the document info.</p>
+                <label class="btn primary lg">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
-                  Redo
-                </button>
+                  <span id="upload-label">Choose a PDF</span>
+                  <input type="file" id="file-input-main" accept=".pdf,application/pdf" hidden />
+                </label>
+                <div class="choice-meta">
+                  <p class="choice-foot">or drop it here · up to {{ max_upload_mb }} MB</p>
+                  <button type="button" class="link-btn" id="btn-resume" hidden>
+                    Continue editing <strong id="resume-name"></strong>
+                  </button>
+                </div>
               </div>
-            </section>
 
-            <section class="panel-section">
-              <h2 class="panel-title">Clipboard</h2>
-              <div class="btn-row">
-                <button type="button" class="btn ghost" id="btn-copy" title="Copy selected text (⌘C)" disabled>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
-                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <a class="choice-card" href="/compose">
+                <span class="choice-icon alt" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                    <rect x="3" y="3" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.75" />
+                    <rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.75" />
+                    <rect x="14" y="12" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.75" />
+                    <rect x="3" y="16" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.75" />
                   </svg>
-                  Copy
-                </button>
-                <button type="button" class="btn ghost" id="btn-paste" title="Paste below (⌘V)" disabled>
+                </span>
+                <h2 class="choice-title">Compose a new PDF</h2>
+                <p class="choice-desc">Merge PDFs, paste screenshots and text, cut areas between pages, draw and annotate.</p>
+                <span class="btn secondary lg">
+                  <span id="compose-cta">Start composing</span>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                    <rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="2" />
+                    <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
-                  Paste
-                </button>
-              </div>
-            </section>
+                </span>
+                <div class="choice-meta">
+                  <p class="choice-foot">Start blank, or drop in PDFs and images</p>
+                </div>
+              </a>
+            </div>
 
-            <section class="panel-section" id="metadata-panel">
-              <h2 class="panel-title">Document Info</h2>
-              <div class="field-stack">
-                <label class="field">
-                  <span class="field-label">Title</span>
-                  <input type="text" id="meta-title" placeholder="Document title" autocomplete="off" />
-                </label>
-                <label class="field">
-                  <span class="field-label">Author</span>
-                  <input type="text" id="meta-author" placeholder="Author name" autocomplete="off" />
-                </label>
-                <label class="field">
-                  <span class="field-label">Subject</span>
-                  <input type="text" id="meta-subject" placeholder="Subject" autocomplete="off" />
-                </label>
-                <label class="field">
-                  <span class="field-label">Keywords</span>
-                  <input type="text" id="meta-keywords" placeholder="Comma-separated keywords" autocomplete="off" />
-                </label>
-              </div>
-              <dl class="meta-readonly" id="meta-readonly" hidden></dl>
-              <button type="button" class="btn secondary full" id="btn-save-metadata" disabled>
-                Save document info
+            <ul class="trust-row">
+              <li>No account</li>
+              <li>No tracking</li>
+              <li>Files deleted after {{ session_ttl_min }} min idle</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- Editor -->
+        <section class="editor" id="viewer" hidden>
+          <div class="tbar" role="toolbar" aria-label="Editing tools">
+            <div class="seg-control" role="group" aria-label="Tool">
+              <button type="button" class="seg-btn active" id="btn-select" data-tool="select" aria-pressed="true" title="Select, move and edit text (Esc)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 4l7.07 16.97 2.51-7.39 7.39-2.51L4 4z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Select</span>
               </button>
-            </section>
+              <button type="button" class="seg-btn" id="btn-add" data-tool="add" aria-pressed="false" title="Add new text — then click on the page">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 7V5h12v2M10 5v14M7 19h6M18 13v6M15 16h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span>Add text</span>
+              </button>
+            </div>
 
-            <section class="panel-section" id="style-panel">
-              <h2 class="panel-title">Typography</h2>
-              <div class="field-stack">
-                <label class="field">
-                  <span class="field-label">Font</span>
-                  <select id="font-family" aria-label="Font family"></select>
-                </label>
-                <label class="field">
-                  <span class="field-label">Size</span>
-                  <div class="size-input-wrap">
-                    <input
-                      type="number"
-                      id="font-size"
-                      list="font-size-presets"
-                      min="1"
-                      max="200"
-                      step="0.5"
-                      value="14"
-                      inputmode="decimal"
-                      aria-label="Font size in points"
-                    />
-                    <span class="size-unit">pt</span>
-                  </div>
-                  <datalist id="font-size-presets">
-                    <option value="8"></option>
-                    <option value="10"></option>
-                    <option value="12"></option>
-                    <option value="14"></option>
-                    <option value="16"></option>
-                    <option value="18"></option>
-                    <option value="20"></option>
-                    <option value="24"></option>
-                    <option value="28"></option>
-                    <option value="32"></option>
-                    <option value="48"></option>
-                    <option value="72"></option>
-                  </datalist>
-                </label>
-                <label class="field field-color">
-                  <span class="field-label">Color</span>
-                  <input type="color" id="font-color" value="#000000" />
-                </label>
+            <span class="tbar-sep" aria-hidden="true"></span>
+
+            <div class="tbar-group">
+              <button type="button" class="icon-btn" id="btn-undo" title="Undo (⌘Z)" aria-label="Undo" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <button type="button" class="icon-btn" id="btn-redo" title="Redo (⌘⇧Z)" aria-label="Redo" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+
+            <span class="tbar-sep" aria-hidden="true"></span>
+
+            <div class="tbar-group">
+              <button type="button" class="icon-btn" id="btn-copy" title="Copy selected text (⌘C)" aria-label="Copy" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+                  <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </button>
+              <button type="button" class="icon-btn" id="btn-paste" title="Paste below the selection (⌘V)" aria-label="Paste" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="2" />
+                </svg>
+              </button>
+            </div>
+
+            <span class="tbar-sep" aria-hidden="true"></span>
+
+            <div class="tbar-group format-group" role="group" aria-label="Text style" title="Style of the selected text, or of new text you add">
+              <select id="font-family" class="tbar-select" aria-label="Font family"></select>
+              <div class="size-input-wrap">
+                <input
+                  type="number"
+                  id="font-size"
+                  list="font-size-presets"
+                  min="1"
+                  max="200"
+                  step="0.5"
+                  value="14"
+                  inputmode="decimal"
+                  aria-label="Font size in points"
+                />
+                <span class="size-unit">pt</span>
               </div>
-              <button type="button" class="btn danger full" id="btn-delete" hidden>
+              <datalist id="font-size-presets">
+                <option value="8"></option>
+                <option value="10"></option>
+                <option value="12"></option>
+                <option value="14"></option>
+                <option value="16"></option>
+                <option value="18"></option>
+                <option value="20"></option>
+                <option value="24"></option>
+                <option value="28"></option>
+                <option value="32"></option>
+                <option value="48"></option>
+                <option value="72"></option>
+              </datalist>
+              <label class="color-swatch" title="Text color">
+                <input type="color" id="font-color" value="#000000" aria-label="Text color" />
+              </label>
+              <button type="button" class="icon-btn danger" id="btn-delete" title="Delete selected text (⌫)" aria-label="Delete selected text" disabled>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                Delete selected
               </button>
-            </section>
+            </div>
+
+            <span class="tbar-spacer"></span>
+
+            <button type="button" class="btn ghost" id="btn-sheet" aria-expanded="false" aria-controls="sidebar" title="Title, author and other document properties">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" />
+                <path d="M12 11v5M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span class="btn-text">Document info</span>
+            </button>
           </div>
 
-          <footer class="sidebar-footer">
-            <label class="btn secondary full">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              Open another PDF
-              <input type="file" id="file-input" accept=".pdf,application/pdf" hidden />
-            </label>
-            <button type="button" class="btn primary full" id="btn-download">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              Download PDF
-            </button>
-          </footer>
-        </aside>
-
-        <!-- Main workspace -->
-        <main class="workspace mode-upload" id="workspace">
-          <!-- Step 1: Upload (full screen) -->
-          <section class="stage upload-stage" id="upload-zone">
-            <div class="upload-card" id="upload-dropzone">
-              <div class="upload-icon" aria-hidden="true">
-                <svg width="44" height="44" viewBox="0 0 24 24" fill="none">
-                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </div>
-              <h2>Upload your PDF</h2>
-              <p class="upload-desc">
-                Drag and drop a PDF here, or choose a file.
-              </p>
-              <label class="btn primary upload-btn">
-                Choose PDF file
-                <input type="file" id="file-input-main" accept=".pdf,application/pdf" hidden />
-              </label>
-              <p class="upload-note">Up to {{ max_upload_mb }} MB · Files are deleted automatically after {{ session_ttl_min }} minutes of inactivity</p>
-            </div>
-          </section>
-
-          <!-- Step 2+: Document canvas (full screen) -->
-          <section class="stage editor-stage" id="viewer" hidden>
-            <div class="canvas-toolbar">
-              <span class="canvas-hint" id="canvas-hint">Double-click text to edit · Drag to move</span>
-              <button type="button" class="btn ghost sheet-toggle" id="btn-sheet" aria-expanded="false" aria-controls="sidebar">Options</button>
-            </div>
+          <div class="editor-body">
             <div class="canvas-scroll" id="canvas-scroll"></div>
-          </section>
-        </main>
-      </div>
+
+            <aside class="panel side-panel" id="sidebar" aria-label="Document info">
+              <div class="panel-head">
+                <h2 class="panel-heading">Document info</h2>
+                <button type="button" class="icon-btn" data-close-sheet aria-label="Close panel" title="Close">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </button>
+              </div>
+              <div class="panel-scroll">
+                <section class="panel-section" id="metadata-panel">
+                  <p class="panel-note">These details are stored inside the PDF and shown by PDF readers and search engines.</p>
+                  <div class="field-stack">
+                    <label class="field">
+                      <span class="field-label">Title</span>
+                      <input type="text" id="meta-title" placeholder="Document title" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Author</span>
+                      <input type="text" id="meta-author" placeholder="Author name" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Subject</span>
+                      <input type="text" id="meta-subject" placeholder="Subject" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Keywords</span>
+                      <input type="text" id="meta-keywords" placeholder="Comma-separated keywords" autocomplete="off" />
+                    </label>
+                  </div>
+                  <button type="button" class="btn primary full" id="btn-save-metadata" disabled>Save document info</button>
+                  <dl class="meta-readonly" id="meta-readonly" hidden></dl>
+                </section>
+              </div>
+            </aside>
+          </div>
+
+          <div class="hint-pill" id="canvas-hint" role="status">Double-click text to edit · Drag to move</div>
+        </section>
+      </main>
     </div>
 
     <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
