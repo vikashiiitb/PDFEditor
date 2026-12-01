@@ -31,8 +31,8 @@ The repo contains a `Dockerfile` (listens on `$PORT`, runs as a non-root user) a
 
 | Host | Notes |
 | --- | --- |
-| **Hugging Face Spaces** (Docker) | Most generous free tier (16 GB RAM). Create a *Docker* Space, add this front matter at the top of the Space's `README.md`: `sdk: docker` and `app_port: 7860`, and set the variable `FRAME_ANCESTORS=https://huggingface.co` (the Dockerfile already defaults to port 7860 behind one proxy). |
-| **Render** (free web service) | Connect the repo; `render.yaml` does the rest. Free instances sleep after ~15 minutes idle (the first request then takes ~1 minute), and have 512 MB RAM. |
+| **Render** (free web service, recommended) | In the Render dashboard choose *New → Blueprint*, select this repo, and apply. `render.yaml` sets up the Docker service, health check and limits. Free instances sleep after ~15 minutes idle (the first request then takes about a minute) and have 512 MB RAM. |
+| **Hugging Face Spaces** (Docker) | Free Docker Spaces currently need a PRO subscription. Create a Docker Space, add `sdk: docker` and `app_port: 7860` to the Space's README front matter, and set `FRAME_ANCESTORS=https://huggingface.co`. |
 | **Google Cloud Run / Koyeb** | Also work with the same Dockerfile. |
 
 On every free host the disk is temporary and the app restarts or sleeps, so **uploaded files and open sessions are lost on restart** – this is by design: nothing is kept long-term. Downloaded PDFs are never affected.
@@ -44,7 +44,7 @@ All settings are environment variables (see `backend/config.py`).
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `5001` | Port to listen on |
-| `TRUST_PROXY` | `0` | Number of reverse proxies in front (set `1` on Render, Hugging Face, Cloud Run) so rate limits see the real client IP |
+| `TRUST_PROXY` | `0` | Number of reverse proxies in front (set `1` on Render, Hugging Face or Cloud Run) so rate limits see the real client IP |
 | `MAX_UPLOAD_MB` | `25` | Largest accepted file |
 | `MAX_PDF_PAGES` | `150` | Largest accepted PDF |
 | `SESSION_TTL_MIN` | `60` | Idle minutes before an editor session is deleted |
