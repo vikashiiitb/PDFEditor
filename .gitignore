@@ -1,0 +1,11 @@
+.venv/
+.venv-build/
+data/
+__pycache__/
+*.pyc
+node_modules/
+dist/
+dist-app/
+build-app/
+desktop/icon.iconset/
+test-sample.pdf

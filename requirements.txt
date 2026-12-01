@@ -1,0 +1,4 @@
+Flask>=3.0,<4
+PyMuPDF>=1.24,<1.29  # tested on 1.26-1.28; newer releases deprecate the "fitz" import
+Flask-Limiter>=3.5,<4
+gunicorn>=22,<24

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compose · PDF Editor</title>
+    <meta name="description" content="Combine PDFs, screenshots and text into a new PDF." />
+    <meta name="theme-color" content="#0c0e14" />
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <link rel="stylesheet" href="/static/css/compose.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div class="header-brand">
+          <div class="logo-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M14 2v6h6M16 13H8M16 17H8" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="logo-text">
+            <h1>PDF Editor</h1>
+          </div>
+        </div>
+
+        <nav class="mode-nav" aria-label="Mode">
+          <a class="mode-link" href="/">Text editor</a>
+          <a class="mode-link is-active" href="/compose" aria-current="page">Compose</a>
+        </nav>
+
+        <div class="header-meta header-actions">
+          <input type="text" id="filename" class="filename-input" value="composed" aria-label="File name" spellcheck="false" />
+          <button type="button" class="btn secondary" id="btn-to-editor" title="Build the PDF and open it in the text editor">
+            Edit text…
+          </button>
+          <button type="button" class="btn primary" id="btn-export">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Export PDF
+          </button>
+        </div>
+      </header>
+
+      <div class="app-body">
+        <aside class="sidebar compose-sidebar" id="compose-sidebar" aria-label="Compose tools">
+          <div class="sidebar-scroll">
+            <section class="panel-section m-keep">
+              <h2 class="panel-title">Tools</h2>
+              <div class="tool-grid" role="toolbar" aria-label="Drawing tools">
+                <button type="button" class="ctool active" data-tool="select" title="Select / move / resize (V)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  <span>Select</span><kbd>V</kbd>
+                </button>
+                <button type="button" class="ctool" data-tool="region" title="Select an area to cut or copy as an image (M)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="1" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" /></svg>
+                  <span>Cut area</span><kbd>M</kbd>
+                </button>
+                <button type="button" class="ctool" data-tool="text" title="Add text (T)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 6V4h14v2M12 4v16M9 20h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                  <span>Text</span><kbd>T</kbd>
+                </button>
+                <button type="button" class="ctool" data-tool="pen" title="Freehand pen (P)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  <span>Pen</span><kbd>P</kbd>
+                </button>
+                <button type="button" class="ctool" data-tool="line" title="Line — hold Shift for straight angles (L)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 19L19 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                  <span>Line</span><kbd>L</kbd>
+                </button>
+                <button type="button" class="ctool" data-tool="rect" title="Rectangle — hold Shift for a square (R)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="5" width="16" height="14" rx="1" stroke="currentColor" stroke-width="2" /></svg>
+                  <span>Rectangle</span><kbd>R</kbd>
+                </button>
+                <button type="button" class="ctool" data-tool="ellipse" title="Ellipse — hold Shift for a circle (O)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="8" ry="6" stroke="currentColor" stroke-width="2" /></svg>
+                  <span>Ellipse</span><kbd>O</kbd>
+                </button>
+              </div>
+            </section>
+
+            <section class="panel-section">
+              <h2 class="panel-title">Add content</h2>
+              <div class="btn-col">
+                <button type="button" class="btn ghost full" id="btn-paste" title="Paste image or text from the clipboard (⌘V)">Paste from clipboard</button>
+                <label class="btn ghost full">
+                  Add images…
+                  <input type="file" id="file-images" accept="image/*" multiple hidden />
+                </label>
+                <label class="btn ghost full" title="Every page of the PDF is added after the current page">
+                  Add PDF pages…
+                  <input type="file" id="file-pdfs" accept=".pdf,application/pdf" multiple hidden />
+                </label>
+              </div>
+              <p class="panel-note desktop-only">Tip: <strong>⌘V</strong> pastes a screenshot or copied text. You can also drop files here.</p>
+            </section>
+
+            <section class="panel-section" id="style-section">
+              <h2 class="panel-title" id="style-title">Style</h2>
+
+              <div class="field-stack" id="grp-text" hidden>
+                <label class="field">
+                  <span class="field-label">Font</span>
+                  <select id="p-font" aria-label="Font"></select>
+                </label>
+                <div class="field-row">
+                  <label class="field grow">
+                    <span class="field-label">Size (pt)</span>
+                    <input type="number" id="p-size" min="4" max="300" step="1" value="16" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Color</span>
+                    <input type="color" id="p-color" value="#111111" />
+                  </label>
+                </div>
+                <div class="seg" role="group" aria-label="Text style">
+                  <button type="button" id="p-bold" title="Bold"><b>B</b></button>
+                  <button type="button" id="p-italic" title="Italic"><i>I</i></button>
+                  <span class="seg-gap"></span>
+                  <button type="button" data-align="left" title="Align left">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h12M3 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                  </button>
+                  <button type="button" data-align="center" title="Center">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M6 12h12M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                  </button>
+                  <button type="button" data-align="right" title="Align right">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M9 12h12M5 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                  </button>
+                </div>
+                <div class="field-row">
+                  <label class="field grow">
+                    <span class="field-label">Background</span>
+                    <input type="color" id="p-bg" value="#ffffff" />
+                  </label>
+                  <label class="check">
+                    <input type="checkbox" id="p-bg-on" />
+                    <span>Fill</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="field-stack" id="grp-stroke" hidden>
+                <div class="field-row">
+                  <label class="field grow">
+                    <span class="field-label" id="p-stroke-label">Line color</span>
+                    <input type="color" id="p-stroke" value="#e11d48" />
+                  </label>
+                  <label class="field grow">
+                    <span class="field-label">Width (pt)</span>
+                    <input type="number" id="p-width" min="0.5" max="60" step="0.5" value="3" />
+                  </label>
+                </div>
+                <label class="check" id="p-stroke-on-wrap" hidden>
+                  <input type="checkbox" id="p-stroke-on" checked />
+                  <span>Outline</span>
+                </label>
+              </div>
+
+              <div class="field-stack" id="grp-fill" hidden>
+                <div class="field-row">
+                  <label class="field grow">
+                    <span class="field-label">Fill color</span>
+                    <input type="color" id="p-fill" value="#fde68a" />
+                  </label>
+                  <label class="check">
+                    <input type="checkbox" id="p-fill-on" />
+                    <span>Fill</span>
+                  </label>
+                </div>
+              </div>
+
+              <p class="panel-note" id="style-empty">Select an item to change its style.</p>
+            </section>
+
+            <section class="panel-section m-keep" id="arrange-section">
+              <h2 class="panel-title">Selection</h2>
+              <div class="btn-row wrap">
+                <button type="button" class="btn ghost" id="btn-copy" title="Copy (⌘C)" disabled>Copy</button>
+                <button type="button" class="btn ghost" id="btn-duplicate" title="Duplicate (⌘D)" disabled>Duplicate</button>
+                <button type="button" class="btn ghost" id="btn-front" title="Bring to front" disabled>To front</button>
+                <button type="button" class="btn ghost" id="btn-back" title="Send to back" disabled>To back</button>
+                <button type="button" class="btn danger" id="btn-delete" title="Delete (⌫)" disabled>Delete</button>
+              </div>
+            </section>
+
+            <section class="panel-section">
+              <h2 class="panel-title">Pages</h2>
+              <div class="field-row">
+                <label class="field grow">
+                  <span class="field-label">New blank page</span>
+                  <select id="page-preset" aria-label="Page size"></select>
+                </label>
+                <button type="button" class="btn secondary add-page-btn" id="btn-add-page" title="Add page after the current one">+ Add</button>
+              </div>
+            </section>
+          </div>
+
+          <footer class="sidebar-footer">
+            <button type="button" class="btn ghost full" id="btn-new">Start over</button>
+          </footer>
+        </aside>
+
+        <main class="workspace compose-workspace" id="workspace">
+          <div class="canvas-toolbar compose-toolbar">
+            <div class="toolbar-group">
+              <button type="button" class="btn ghost icon-btn" id="btn-undo" title="Undo (⌘Z)" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 010 11H11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+              <button type="button" class="btn ghost icon-btn" id="btn-redo" title="Redo (⌘⇧Z)" disabled>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 000 11H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </button>
+            </div>
+            <span class="canvas-hint" id="canvas-hint"></span>
+            <div class="toolbar-group">
+              <span class="busy" id="busy" hidden>Working…</span>
+              <button type="button" class="btn ghost sheet-toggle" id="btn-sheet" aria-expanded="false" aria-controls="compose-sidebar">Options</button>
+              <button type="button" class="btn ghost icon-btn" id="zoom-out" title="Zoom out">−</button>
+              <select id="zoom" aria-label="Zoom"></select>
+              <button type="button" class="btn ghost icon-btn" id="zoom-in" title="Zoom in">+</button>
+            </div>
+          </div>
+          <div class="compose-scroll" id="scroll">
+            <div class="cpages" id="pages"></div>
+          </div>
+          <div class="drop-veil" id="drop-veil" hidden>Drop PDFs or images to add them</div>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+    <script type="module" src="/static/js/compose/compose.js"></script>
+  </body>
+</html>
